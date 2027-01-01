@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/skyler-ios-moltenvk.yml"
       - "Sources/BuildScripts/XCFrameworkBuild/main.swift"
+      - "Sources/BuildScripts/XCFrameworkBuild/base.swift"
       - "Sources/BuildScripts/patch/libmpv/**"
   workflow_dispatch:
 
@@ -32,7 +33,7 @@ jobs:
           python -m pip install meson==1.4.2
 
       - name: Set release version
-        run: echo "RELEASE_VERSION=0.42.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+        run: echo "RELEASE_VERSION=0.43.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Build GPL iOS and simulator frameworks
         run: |
@@ -106,6 +107,7 @@ jobs:
         with:
           name: "${{ env.RELEASE_VERSION }} - Skyler iOS MoltenVK"
           tag_name: "${{ env.RELEASE_VERSION }}"
+          target_commitish: main
           files: |
             ./dist/release/*.txt
             ./dist/release/*.zip

@@ -48,7 +48,7 @@ enum Library: String, CaseIterable {
     var version: String {
         switch self {
         case .libmpv:
-            return "v0.42.0"
+            return "37d7b139af0a00027b46b2435fa7d108014c820f"
         case .FFmpeg:
             return "n9.1"
         case .openssl:
@@ -397,7 +397,7 @@ private class BuildMPV: BaseBuild {
             "-Djpeg=disabled",
             "-Dvapoursynth=disabled",
             "-Drubberband=disabled",
-            // mpv 0.42 libcurl backend (HTTP/2, HTTP/3, connection reuse) is opt-in;
+            // mpv 0.43 libcurl backend (HTTP/2, HTTP/3, connection reuse) is opt-in;
             // keep the FFmpeg lavf networking path for deterministic cross-builds.
             "-Dlibcurl=disabled",
         ]
