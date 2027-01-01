@@ -8,6 +8,10 @@ on:
       - "Sources/BuildScripts/XCFrameworkBuild/main.swift"
   workflow_dispatch:
 
+concurrency:
+  group: skyler-ios-moltenvk
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -23,7 +27,8 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install autoconf automake libtool meson ninja rename nasm glslang pkg-config wget
+          brew install autoconf automake libtool ninja rename nasm glslang pkg-config wget sdl2
+          python -m pip install meson==1.4.2
 
       - name: Set release version
         run: echo "RELEASE_VERSION=0.42.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
