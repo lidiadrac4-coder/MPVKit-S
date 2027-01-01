@@ -88,7 +88,7 @@ jobs:
 
       - name: Build GPL version
         run: |
-          make build enable-gpl version=${{ env.RELEASE_VERSION }}
+          make build enable-gpl platform=ios version=${{ env.RELEASE_VERSION }}
 
           cd ./dist/release
           rename 's/-all\.zip/-GPL-all\.zip/' *-all.zip
@@ -110,7 +110,7 @@ jobs:
       
       - name: Build LGPL version
         run: |
-          make build version=${{ env.RELEASE_VERSION }}
+          make build platform=ios version=${{ env.RELEASE_VERSION }}
       
       
       - name: Update Package.swift
