@@ -1,0 +1,13 @@
+diff --git a/audio/out/ao_avfoundation.m b/audio/out/ao_avfoundation.m
+--- a/audio/out/ao_avfoundation.m
++++ b/audio/out/ao_avfoundation.m
+@@ -225,7 +225,11 @@ static int init(struct ao *ao)
+-    if (af_fmt_is_spdif(ao->format)) {
++    // AVSampleBufferAudioRenderer is Apple's Atmos-aware sample-buffer path.
++    // Permit E-AC-3 IEC 61937 frames so compatible AirPlay outputs can resolve
++    // Dolby Atmos; keep other SPDIF formats on the existing unsupported path.
++    if (af_fmt_is_spdif(ao->format) && ao->format != AF_FORMAT_S_EAC3) {
+         MP_FATAL(ao, "avfoundation does not support SPDIF\n");
+ #if HAVE_COREAUDIO
+         MP_FATAL(ao, "please use coreaudio_exclusive instead\n");
+ #endif
