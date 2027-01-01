@@ -117,9 +117,15 @@ class BaseBuild {
 
         // pull code from git
         if pullLatestVersion {
-            try! Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
+            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
+        } else if library.version.range(of: "^[0-9a-fA-F]{40}$", options: .regularExpression) != nil {
+            // GitHub source revisions are immutable commit SHAs, not branch names.
+            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
+            try Utility.launch(path: "/usr/bin/git", arguments: ["fetch", "--depth", "1", "origin", library.version], currentDirectoryURL: directoryURL)
+            try Utility.launch(path: "/usr/bin/git", arguments: ["checkout", "--detach", library.version], currentDirectoryURL: directoryURL)
+            try Utility.launch(path: "/usr/bin/git", arguments: ["submodule", "update", "--init", "--recursive"], currentDirectoryURL: directoryURL)
         } else {
-            try! Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", "--branch", library.version, library.url, directoryURL.path])
+            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", "--branch", library.version, library.url, directoryURL.path])
         }
 
         // apply patch
