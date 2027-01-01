@@ -53,6 +53,9 @@ jobs:
       - name: Build LGPL iOS and simulator frameworks
         run: make build platform=ios version=${RELEASE_VERSION}
 
+      - name: Copy generated package manifest
+        run: cp ./dist/release/Package.swift ./Package.swift
+
       - name: Point Package.swift at this fork's signed release assets
         env:
           RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
@@ -63,7 +66,7 @@ jobs:
           import os
 
           root = pathlib.Path(".")
-          package = root / "dist/release/Package.swift"
+          package = root / "Package.swift"
           if not package.exists():
               raise SystemExit("Build did not generate dist/release/Package.swift")
           text = package.read_text()
