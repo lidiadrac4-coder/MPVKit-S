@@ -1,0 +1,106 @@
+name: Build Skyler Dolby iOS MPVKit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/skyler-ios-moltenvk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build tools
+        run: |
+          brew install autoconf automake libtool meson ninja rename nasm glslang pkg-config wget
+
+      - name: Set release version
+        run: echo "RELEASE_VERSION=0.42.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Build GPL iOS and simulator frameworks
+        run: |
+          make build enable-gpl platform=ios version=${RELEASE_VERSION}
+          cd dist/release
+          rename 's/-all\\.zip/-GPL-all.zip/' *-all.zip
+          rename 's/\\.xcframework\\.zip/-GPL.xcframework.zip/' *.xcframework.zip
+          rename 's/\\.xcframework\\.checksum\\.txt/-GPL.xcframework.checksum.txt/' *.xcframework.checksum.txt
+          cd ../..
+
+      - name: Clear GPL intermediate build products
+        run: |
+          rm -rf ./dist/FFmpeg*
+          rm -rf ./dist/release/FFmpeg
+          rm -rf ./dist/libmpv*
+          rm -rf ./dist/release/libmpv
+          rm -rf ./dist/release/xcframework
+
+      - name: Build LGPL iOS and simulator frameworks
+        run: make build platform=ios version=${RELEASE_VERSION}
+
+      - name: Point Package.swift at this fork's signed release assets
+        env:
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import os
+
+          root = pathlib.Path(".")
+          package = root / "dist/release/Package.swift"
+          if not package.exists():
+              raise SystemExit("Build did not generate dist/release/Package.swift")
+          text = package.read_text()
+          version = os.environ["RELEASE_VERSION"]
+          base = f"https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/{version}"
+          for checksum_file in sorted((root / "dist/release").glob("*-GPL.xcframework.checksum.txt")):
+              filename = checksum_file.name.replace(".checksum.txt", ".zip")
+              target = filename.removesuffix(".xcframework.zip")
+              checksum = checksum_file.read_text().strip()
+              url_token = f"\\({target}_url)"
+              checksum_token = f"\\({target}_checksum)"
+              if url_token not in text or checksum_token not in text:
+                  raise SystemExit(f"Missing package placeholders for {target}")
+              text = text.replace(url_token, f"{base}/{filename}")
+              text = text.replace(checksum_token, checksum)
+          if "_url)" in text or "_checksum)" in text:
+              raise SystemExit("Unresolved GPL binary target placeholders remain")
+          (root / "Package.swift").write_text(text)
+          PY
+
+      - name: Commit generated binary package manifest
+        uses: EndBug/add-and-commit@v9
+        with:
+          default_author: github_actions
+          add: Package.swift
+          message: "build: publish Skyler MoltenVK iOS package manifest"
+          push: true
+
+      - name: Publish iOS and simulator XCFrameworks
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "${{ env.RELEASE_VERSION }} - Skyler iOS MoltenVK"
+          tag_name: "${{ env.RELEASE_VERSION }}"
+          files: |
+            ./dist/release/*.txt
+            ./dist/release/*.zip
+          prerelease: true
+          generate_release_notes: false
+          body: |
+            Skyler-specific MPVKit build for iOS device and simulator.
+
+            Includes the MoltenVK Vulkan context patch, libplacebo/gpu-next build,
+            libdovi dependency, and both LGPL and GPL XCFramework variants.
+            The actual inline renderer and PiP integration still require app-side
+            validation before enabling the experimental renderer in Skyler.
+          fail_on_unmatched_files: true
