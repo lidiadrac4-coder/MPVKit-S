@@ -7,6 +7,12 @@ on:
         description: 'Release tag name (default mpv version)'
         default: ''
 
+# Keep one native framework build active. GitHub retains only the newest
+# pending run for this group, preventing repeated dispatches from piling up.
+concurrency:
+  group: mpvkit-ios-xcframework-build
+  cancel-in-progress: false
+
 jobs:
   build:
     permissions:
