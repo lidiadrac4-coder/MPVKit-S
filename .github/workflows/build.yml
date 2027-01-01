@@ -26,7 +26,7 @@ jobs:
 
             def normalize_version(version_string):
               version_string = re.sub(r'[^.0-9]+|-.+', '', version_string)
-              parts = re.split(r'\.', version_string)
+              parts = re.split(r'\\.', version_string)
               major = int(parts[0])
               minor = int(parts[1]) if len(parts) > 1 else 0
               patch = int(parts[2]) if len(parts) > 2 else 0
@@ -41,20 +41,26 @@ jobs:
             libplaceboVersion = re.search(r'(case .libplacebo[^"]+?)"(.+?)"', content).group(2)
             vulkanVersion = re.search(r'(case .vulkan[^"]+?)"(.+?)"', content).group(2)
 
-            print(f'mpv version: {mpvVersion}')
+            isCommitPin = bool(re.fullmatch(r"[0-9a-fA-F]{40}", mpvVersion))
+            buildVersion = "0.43.0" if isCommitPin else mpvVersion
+            defaultReleaseVersion = f"0.43.0-skyler.${{ github.run_number }}" if isCommitPin else normalize_version(mpvVersion)
+            releaseVersion = '${{ github.event.inputs.version }}' or defaultReleaseVersion
+
+            print(f'mpv source: {mpvVersion}')
+            print(f'mpv version: {buildVersion}')
             print(f'ffmpeg version: {ffmpegVersion}')
-            releaseVersion = '${{ github.event.inputs.version }}' or normalize_version(mpvVersion)
             print(f'release version: {releaseVersion}')
-            set_env('BUILD_VERSION', mpvVersion)
+            set_env('BUILD_VERSION', buildVersion)
             set_env('RELEASE_VERSION', releaseVersion)
 
             with open('/tmp/RELEASE_NOTE.txt', 'w', encoding='utf-8') as file:
-              file.write(f'''
-              * mpv version: {mpvVersion} ([changelog](https://github.com/mpv-player/mpv/releases/tag/{mpvVersion}))
-              * ffmpeg version: {ffmpegVersion} ([changelog](https://github.com/FFmpeg/FFmpeg/blob/{ffmpegVersion}/Changelog))
-              * placebo version: v{libplaceboVersion}
-              * MoltenVK version: v{vulkanVersion}
-              ''')
+              if isCommitPin:
+                file.write(f'* mpv version: {buildVersion} (source commit {mpvVersion})\\n')
+              else:
+                file.write(f'* mpv version: {mpvVersion} ([changelog](https://github.com/mpv-player/mpv/releases/tag/{mpvVersion}))\\n')
+              file.write(f'* ffmpeg version: {ffmpegVersion} ([changelog](https://github.com/FFmpeg/FFmpeg/blob/{ffmpegVersion}/Changelog))\\n')
+              file.write(f'* placebo version: v{libplaceboVersion}\\n')
+              file.write(f'* MoltenVK version: v{vulkanVersion}\\n')
 
       - name: Set up Node for changelogithub
         uses: actions/setup-node@v4
@@ -77,12 +83,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          brew install autoconf
-          brew install automake
-          brew install libtool
+          brew install autoconf automake libtool ninja rename nasm glslang pkg-config wget sdl2
           python -m pip install meson==1.4.2
-          brew install ninja
-          brew install rename
 
       - name: Build GPL version
         run: |
@@ -117,42 +119,42 @@ jobs:
           cp -f ./dist/release/Package.swift ./Package.swift
 
 
-          LibmpvGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libmpv-GPL.xcframework.zip"
+          LibmpvGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libmpv-GPL.xcframework.zip"
           LibmpvGPL_checksum=$(cat ./dist/release/Libmpv-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libmpv-GPL_url)#${LibmpvGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libmpv-GPL_checksum)#${LibmpvGPL_checksum}#g" ./Package.swift
 
-          LibavcodecGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libavcodec-GPL.xcframework.zip"
+          LibavcodecGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libavcodec-GPL.xcframework.zip"
           LibavcodecGPL_checksum=$(cat ./dist/release/Libavcodec-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libavcodec-GPL_url)#${LibavcodecGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libavcodec-GPL_checksum)#${LibavcodecGPL_checksum}#g" ./Package.swift
 
-          LibavdeviceGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libavdevice-GPL.xcframework.zip"
+          LibavdeviceGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libavdevice-GPL.xcframework.zip"
           LibavdeviceGPL_checksum=$(cat ./dist/release/Libavdevice-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libavdevice-GPL_url)#${LibavdeviceGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libavdevice-GPL_checksum)#${LibavdeviceGPL_checksum}#g" ./Package.swift
 
-          LibavformatGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libavformat-GPL.xcframework.zip"
+          LibavformatGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libavformat-GPL.xcframework.zip"
           LibavformatGPL_checksum=$(cat ./dist/release/Libavformat-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libavformat-GPL_url)#${LibavformatGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libavformat-GPL_checksum)#${LibavformatGPL_checksum}#g" ./Package.swift
 
-          LibavfilterGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libavfilter-GPL.xcframework.zip"
+          LibavfilterGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libavfilter-GPL.xcframework.zip"
           LibavfilterGPL_checksum=$(cat ./dist/release/Libavfilter-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libavfilter-GPL_url)#${LibavfilterGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libavfilter-GPL_checksum)#${LibavfilterGPL_checksum}#g" ./Package.swift
 
-          LibavutilGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libavutil-GPL.xcframework.zip"
+          LibavutilGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libavutil-GPL.xcframework.zip"
           LibavutilGPL_checksum=$(cat ./dist/release/Libavutil-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libavutil-GPL_url)#${LibavutilGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libavutil-GPL_checksum)#${LibavutilGPL_checksum}#g" ./Package.swift
 
-          LibswresampleGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libswresample-GPL.xcframework.zip"
+          LibswresampleGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libswresample-GPL.xcframework.zip"
           LibswresampleGPL_checksum=$(cat ./dist/release/Libswresample-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libswresample-GPL_url)#${LibswresampleGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libswresample-GPL_checksum)#${LibswresampleGPL_checksum}#g" ./Package.swift
 
-          LibswscaleGPL_url="https://github.com/mpvkit/MPVKit/releases/download/${{ env.RELEASE_VERSION }}/Libswscale-GPL.xcframework.zip"
+          LibswscaleGPL_url="https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/${{ env.RELEASE_VERSION }}/Libswscale-GPL.xcframework.zip"
           LibswscaleGPL_checksum=$(cat ./dist/release/Libswscale-GPL.xcframework.checksum.txt)
           sed -i '' "s#\\\(Libswscale-GPL_url)#${LibswscaleGPL_url}#g" ./Package.swift
           sed -i '' "s#\\\(Libswscale-GPL_checksum)#${LibswscaleGPL_checksum}#g" ./Package.swift
@@ -172,6 +174,7 @@ jobs:
         with:
           name: ${{ env.RELEASE_VERSION }} - mpv ${{ env.BUILD_VERSION }}
           tag_name: ${{ env.RELEASE_VERSION }}
+          target_commitish: main
           files: |
             ./dist/release/*.txt
             ./dist/release/*.zip
