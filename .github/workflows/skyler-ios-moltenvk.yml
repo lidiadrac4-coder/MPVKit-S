@@ -15,6 +15,10 @@ concurrency:
 permissions:
   contents: write
 
+concurrency:
+  group: skyler-ios-moltenvk-build
+  cancel-in-progress: true
+
 jobs:
   build-ios:
     runs-on: macos-15
