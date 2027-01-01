@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/skyler-ios-moltenvk.yml"
+      - "Sources/BuildScripts/XCFrameworkBuild/main.swift"
   workflow_dispatch:
 
 permissions:

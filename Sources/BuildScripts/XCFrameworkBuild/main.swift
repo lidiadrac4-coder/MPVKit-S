@@ -390,6 +390,7 @@ private class BuildMPV: BaseBuild {
             "-Duchardet=enabled",
             "-Dvulkan=enabled",
             "-Dmoltenvk=enabled",  // from patch option
+            "-Dshaderc=enabled",
 
             "-Djavascript=disabled",
             "-Dzimg=disabled",
