@@ -1,7 +1,7 @@
 diff --git a/audio/out/ao_avfoundation.m b/audio/out/ao_avfoundation.m
 --- a/audio/out/ao_avfoundation.m
 +++ b/audio/out/ao_avfoundation.m
-@@ -225,7 +225,11 @@ static int init(struct ao *ao)
+@@ -263,5 +263,9 @@ static int init(struct ao *ao)
 -    if (af_fmt_is_spdif(ao->format)) {
 +    // AVSampleBufferAudioRenderer is Apple's Atmos-aware sample-buffer path.
 +    // Permit E-AC-3 IEC 61937 frames so compatible AirPlay outputs can resolve
