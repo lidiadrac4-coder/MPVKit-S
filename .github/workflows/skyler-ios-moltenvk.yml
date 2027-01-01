@@ -62,19 +62,24 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib
-          import re
           import os
 
           root = pathlib.Path(".")
           package = root / "Package.swift"
           if not package.exists():
-              raise SystemExit("Build did not generate dist/release/Package.swift")
+              raise SystemExit("Build did not generate Package.swift")
           text = package.read_text()
           version = os.environ["RELEASE_VERSION"]
           base = f"https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/{version}"
-          for checksum_file in sorted((root / "dist/release").glob("*-GPL.xcframework.checksum.txt")):
-              filename = checksum_file.name.replace(".checksum.txt", ".zip")
-              target = filename.removesuffix(".xcframework.zip")
+          gpl_targets = [
+              "Libmpv-GPL", "Libavcodec-GPL", "Libavdevice-GPL", "Libavformat-GPL",
+              "Libavfilter-GPL", "Libavutil-GPL", "Libswresample-GPL", "Libswscale-GPL",
+          ]
+          for target in gpl_targets:
+              checksum_file = root / "dist/release" / f"{target}.xcframework.checksum.txt"
+              if not checksum_file.exists():
+                  raise SystemExit(f"Missing GPL XCFramework checksum: {checksum_file}")
+              filename = f"{target}.xcframework.zip"
               checksum = checksum_file.read_text().strip()
               url_token = f"\\({target}_url)"
               checksum_token = f"\\({target}_checksum)"
