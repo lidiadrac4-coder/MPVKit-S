@@ -9,15 +9,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: skyler-ios-moltenvk
+  group: skyler-ios-moltenvk-build
   cancel-in-progress: true
 
 permissions:
   contents: write
-
-concurrency:
-  group: skyler-ios-moltenvk-build
-  cancel-in-progress: true
 
 jobs:
   build-ios:
@@ -73,7 +69,7 @@ jobs:
           text = package.read_text()
           version = os.environ["RELEASE_VERSION"]
           base = f"https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/{version}"
-          for checksum_file in sorted((root / "dist/release").glob("*.xcframework.checksum.txt")):
+          for checksum_file in sorted((root / "dist/release").glob("*-GPL.xcframework.checksum.txt")):
               filename = checksum_file.name.replace(".checksum.txt", ".zip")
               target = filename.removesuffix(".xcframework.zip")
               checksum = checksum_file.read_text().strip()
