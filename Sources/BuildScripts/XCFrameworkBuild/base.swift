@@ -110,22 +110,58 @@ class BaseBuild {
         xcframeworkDirectoryURL = URL.currentDirectory + ["release", "xcframework"]
     }
 
+    private func cloneRepositoryWithRetry(arguments: [String], attempts: Int = 3) throws {
+        var lastError: Error?
+        for attempt in 1...attempts {
+            // A failed clone can leave a partial destination; remove it before retrying.
+            try? FileManager.default.removeItem(at: directoryURL)
+            do {
+                try Utility.launch(path: "/usr/bin/git", arguments: arguments)
+                return
+            } catch {
+                lastError = error
+                if attempt < attempts {
+                    print("Git clone for \(library.rawValue) failed (attempt \(attempt)/\(attempts)); retrying in 5 seconds: \(error.localizedDescription)")
+                    Thread.sleep(forTimeInterval: 5)
+                }
+            }
+        }
+        throw lastError ?? NSError(domain: "Git clone failed for \(library.rawValue)", code: 1)
+    }
+
+    private func launchGitWithRetry(arguments: [String], currentDirectoryURL: URL, attempts: Int = 3) throws {
+        var lastError: Error?
+        for attempt in 1...attempts {
+            do {
+                try Utility.launch(path: "/usr/bin/git", arguments: arguments, currentDirectoryURL: currentDirectoryURL)
+                return
+            } catch {
+                lastError = error
+                if attempt < attempts {
+                    print("Git command for \(library.rawValue) failed (attempt \(attempt)/\(attempts)); retrying in 5 seconds: \(error.localizedDescription)")
+                    Thread.sleep(forTimeInterval: 5)
+                }
+            }
+        }
+        throw lastError ?? NSError(domain: "Git command failed for \(library.rawValue)", code: 1)
+    }
+
     func beforeBuild() throws {
         if FileManager.default.fileExists(atPath: directoryURL.path) {
             return 
         }
 
-        // pull code from git
+        // pull code from git, retrying transient GitHub/network failures.
         if pullLatestVersion {
-            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
+            try cloneRepositoryWithRetry(arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
         } else if library.version.range(of: "^[0-9a-fA-F]{40}$", options: .regularExpression) != nil {
             // GitHub source revisions are immutable commit SHAs, not branch names.
-            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
-            try Utility.launch(path: "/usr/bin/git", arguments: ["fetch", "--depth", "1", "origin", library.version], currentDirectoryURL: directoryURL)
+            try cloneRepositoryWithRetry(arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", library.url, directoryURL.path])
+            try launchGitWithRetry(arguments: ["fetch", "--depth", "1", "origin", library.version], currentDirectoryURL: directoryURL)
             try Utility.launch(path: "/usr/bin/git", arguments: ["checkout", "--detach", library.version], currentDirectoryURL: directoryURL)
-            try Utility.launch(path: "/usr/bin/git", arguments: ["submodule", "update", "--init", "--recursive"], currentDirectoryURL: directoryURL)
+            try launchGitWithRetry(arguments: ["submodule", "update", "--init", "--recursive"], currentDirectoryURL: directoryURL)
         } else {
-            try Utility.launch(path: "/usr/bin/git", arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", "--branch", library.version, library.url, directoryURL.path])
+            try cloneRepositoryWithRetry(arguments: ["-c", "advice.detachedHead=false", "clone", "--recursive", "--depth", "1", "--branch", library.version, library.url, directoryURL.path])
         }
 
         // apply patch
