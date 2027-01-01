@@ -32,7 +32,7 @@ jobs:
           python -m pip install meson==1.4.2
 
       - name: Set release version
-        run: echo "RELEASE_VERSION=0.42.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+        run: echo "RELEASE_VERSION=0.43.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Build GPL iOS and simulator frameworks
         run: |
