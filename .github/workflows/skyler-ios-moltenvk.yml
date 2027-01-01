@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/skyler-ios-moltenvk.yml"
       - "Sources/BuildScripts/XCFrameworkBuild/main.swift"
+      - "Sources/BuildScripts/patch/libmpv/**"
   workflow_dispatch:
 
 concurrency:
