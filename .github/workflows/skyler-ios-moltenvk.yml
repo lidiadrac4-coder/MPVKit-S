@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/skyler-ios-moltenvk.yml"
+      - ".github/workflows/build.yml"
       - "Sources/BuildScripts/XCFrameworkBuild/main.swift"
       - "Sources/BuildScripts/XCFrameworkBuild/base.swift"
       - "Sources/BuildScripts/patch/libmpv/**"
