@@ -32,9 +32,9 @@ jobs:
         run: |
           make build enable-gpl platform=ios version=${RELEASE_VERSION}
           cd dist/release
-          rename 's/-all\\.zip/-GPL-all.zip/' *-all.zip
-          rename 's/\\.xcframework\\.zip/-GPL.xcframework.zip/' *.xcframework.zip
-          rename 's/\\.xcframework\\.checksum\\.txt/-GPL.xcframework.checksum.txt/' *.xcframework.checksum.txt
+          rename 's/-all\.zip/-GPL-all.zip/' *-all.zip
+          rename 's/\.xcframework\.zip/-GPL.xcframework.zip/' *.xcframework.zip
+          rename 's/\.xcframework\.checksum\.txt/-GPL.xcframework.checksum.txt/' *.xcframework.checksum.txt
           cd ../..
 
       - name: Clear GPL intermediate build products
@@ -64,7 +64,7 @@ jobs:
           text = package.read_text()
           version = os.environ["RELEASE_VERSION"]
           base = f"https://github.com/lidiadrac4-coder/MPVKit-S/releases/download/{version}"
-          for checksum_file in sorted((root / "dist/release").glob("*-GPL.xcframework.checksum.txt")):
+          for checksum_file in sorted((root / "dist/release").glob("*.xcframework.checksum.txt")):
               filename = checksum_file.name.replace(".checksum.txt", ".zip")
               target = filename.removesuffix(".xcframework.zip")
               checksum = checksum_file.read_text().strip()
@@ -75,7 +75,7 @@ jobs:
               text = text.replace(url_token, f"{base}/{filename}")
               text = text.replace(checksum_token, checksum)
           if "_url)" in text or "_checksum)" in text:
-              raise SystemExit("Unresolved GPL binary target placeholders remain")
+              raise SystemExit("Unresolved binary target placeholders remain")
           (root / "Package.swift").write_text(text)
           PY
 
