@@ -35,6 +35,20 @@ jobs:
       - name: Set release version
         run: echo "RELEASE_VERSION=0.43.0-skyler.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
+      - name: Validate MPV patches against the pinned 0.43 source
+        env:
+          MPV_REVISION: 37d7b139af0a00027b46b2435fa7d108014c820f
+        run: |
+          source_dir="$RUNNER_TEMP/mpv-patch-check"
+          git clone --depth 1 https://github.com/mpv-player/mpv.git "$source_dir"
+          git -C "$source_dir" fetch --depth 1 origin "$MPV_REVISION"
+          git -C "$source_dir" checkout --detach "$MPV_REVISION"
+          for patch in "$GITHUB_WORKSPACE"/Sources/BuildScripts/patch/libmpv/*.patch; do
+            echo "Checking $(basename "$patch")"
+            git -C "$source_dir" apply --check "$patch"
+            git -C "$source_dir" apply "$patch"
+          done
+
       - name: Build GPL iOS and simulator frameworks
         run: |
           make build enable-gpl platform=ios version=${RELEASE_VERSION}
